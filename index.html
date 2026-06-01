@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FamilySearch Ancestor Q&A</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f4f0;
+      color: #2d2d2d;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #2c5f2e;
+      color: white;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 600; }
+    header span { font-size: 1.5rem; }
+
+    .container { max-width: 920px; margin: 0 auto; padding: 1.5rem; }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.85rem;
+      color: #1a1a1a;
+    }
+
+    details summary {
+      cursor: pointer;
+      font-size: 0.875rem;
+      color: #2c5f2e;
+      font-weight: 500;
+      user-select: none;
+    }
+    details[open] summary { margin-bottom: 0.85rem; }
+
+    .steps { list-style: none; counter-reset: step; margin-top: 0.5rem; }
+    .steps li {
+      counter-increment: step;
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+      font-size: 0.875rem;
+      line-height: 1.55;
+    }
+    .steps li::before {
+      content: counter(step);
+      background: #2c5f2e;
+      color: white;
+      border-radius: 50%;
+      min-width: 1.4rem;
+      height: 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+    .steps a { color: #2c5f2e; }
+    code {
+      background: #f0f0f0;
+      border-radius: 4px;
+      padding: 0.1rem 0.35rem;
+      font-size: 0.85em;
+    }
+
+    .form-row { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; }
+    label { font-size: 0.85rem; font-weight: 500; color: #444; }
+    .hint { font-size: 0.78rem; color: #777; margin-top: 0.15rem; }
+
+    input[type="text"], input[type="password"], input[type="search"], select {
+      border: 1.5px solid #d0d0d0;
+      border-radius: 7px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.9rem;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus { border-color: #2c5f2e; }
+
+    .file-drop {
+      border: 2px dashed #b0c8b0;
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      background: #f8faf8;
+      margin-top: 0.25rem;
+    }
+    .file-drop:hover, .file-drop.over { background: #edf5ed; border-color: #2c5f2e; }
+    .file-drop input { display: none; }
+    .file-drop p { font-size: 0.9rem; color: #555; }
+    .file-drop .file-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .file-drop strong { color: #2c5f2e; cursor: pointer; }
+    #file-name { font-size: 0.82rem; color: #2c5f2e; margin-top: 0.4rem; font-weight: 500; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.6rem 1.2rem;
+      border-radius: 7px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-green { background: #2c5f2e; color: white; }
+    .btn-green:hover:not(:disabled) { background: #234d25; }
+    .btn-outline { background: white; color: #2c5f2e; border: 1.5px solid #2c5f2e; }
+    .btn-outline:hover:not(:disabled) { background: #f0f7f0; }
+    .btn-sm { padding: 0.38rem 0.8rem; font-size: 0.82rem; }
+
+    /* Status */
+    #status-bar {
+      display: none;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.65rem 1rem;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      margin-bottom: 1.25rem;
+    }
+    #status-bar.info  { background: #e8f4f8; color: #1a6a8a; border: 1px solid #b8d9e8; display: flex; }
+    #status-bar.ok    { background: #edfaee; color: #1a6a2a; border: 1px solid #b0dbb2; display: flex; }
+    #status-bar.error { background: #fef0f0; color: #a02020; border: 1px solid #f0b8b8; display: flex; }
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Root person picker */
+    #root-panel { display: none; }
+    #root-panel.visible { display: block; }
+    .search-row { display: flex; gap: 0.6rem; margin-bottom: 0.85rem; }
+    .search-row input { flex: 1; }
+    #person-list {
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1px solid #e0e0e0;
+      border-radius: 7px;
+    }
+    .person-row {
+      padding: 0.6rem 0.9rem;
+      cursor: pointer;
+      font-size: 0.88rem;
+      border-bottom: 1px solid #f0f0f0;
+      transition: background 0.1s;
+    }
+    .person-row:last-child { border-bottom: none; }
+    .person-row:hover { background: #f0f7f0; }
+    .person-row.selected { background: #dff0df; font-weight: 600; }
+    .person-row .pname { color: #1a3d1a; }
+    .person-row .pmeta { font-size: 0.78rem; color: #666; margin-top: 0.1rem; }
+
+    /* Ancestor grid */
+    #ancestor-panel { display: none; }
+    #ancestor-panel.visible { display: block; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem; }
+    #ancestor-count { font-size: 0.83rem; color: #555; margin-bottom: 0.75rem; }
+    .ancestor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 0.55rem;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .ancestor-chip {
+      background: #f5f9f5;
+      border: 1px solid #c8ddc8;
+      border-radius: 7px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+    }
+    .ancestor-chip .rel { font-size: 0.7rem; color: #2c5f2e; font-weight: 600; margin-bottom: 0.1rem; }
+    .ancestor-chip .aname { font-weight: 600; color: #1a3d1a; }
+    .ancestor-chip .ameta { color: #555; margin-top: 0.1rem; line-height: 1.4; }
+
+    /* Q&A */
+    #qa-panel { display: none; }
+    #qa-panel.visible { display: block; }
+    .quick-questions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+    .quick-btn {
+      background: #f0f7f0;
+      border: 1px solid #b0d0b0;
+      border-radius: 20px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      color: #234d25;
+      transition: background 0.1s;
+    }
+    .quick-btn:hover { background: #d8edd8; }
+    .qa-input-row { display: flex; gap: 0.6rem; margin-bottom: 1rem; }
+    #question-input { flex: 1; }
+    #answer-area {
+      min-height: 80px;
+      background: #f9f9f9;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 1rem;
+      font-size: 0.9rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      display: none;
+    }
+    #answer-area.visible { display: block; }
+    .tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      margin-right: 0.4rem;
+    }
+    .tag-q { background: #e8f0fe; color: #1a56b0; }
+    .tag-a { background: #edfaee; color: #1a6a2a; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span>🌳</span>
+  <h1>FamilySearch Ancestor Q&A</h1>
+</header>
+
+<div class="container">
+
+  <!-- Instructions -->
+  <div class="card">
+    <details>
+      <summary>&#9432; How to export your family tree from FamilySearch (expand)</summary>
+      <p style="font-size:0.85rem;margin-bottom:0.6rem;">FamilySearch doesn't offer a direct GEDCOM download, but their officially recommended free tool — <strong>RootsMagic Essentials</strong> — makes it easy:</p>
+      <ol class="steps">
+        <li>Download and install <strong>RootsMagic Essentials</strong> (free for Mac &amp; Windows) from <a href="https://www.rootsmagic.com" target="_blank">rootsmagic.com</a>.</li>
+        <li>Open RootsMagic → create a new file → go to <strong>Web Search → FamilySearch Family Tree</strong> and sign in with your FamilySearch account. No developer account needed.</li>
+        <li>Use the <strong>Import</strong> or <strong>Download from FamilySearch</strong> feature to pull in your ancestors.</li>
+        <li>Go to <strong>File → Export → GEDCOM</strong>, save the <code>.ged</code> file.</li>
+        <li>Drag or choose that file in the upload area below.</li>
+      </ol>
+      <p style="font-size:0.82rem;color:#666;margin-top:0.6rem;">
+        A GEDCOM from Ancestry, MyHeritage, or any other genealogy app works here too.
+      </p>
+    </details>
+  </div>
+
+  <!-- Config -->
+  <div class="card" id="config-card">
+    <h2>⚙️ Setup</h2>
+
+    <div class="form-row">
+      <label>GEDCOM File</label>
+      <div class="file-drop" id="drop-zone" onclick="document.getElementById('gedcom-file').click()"
+        ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+        <input type="file" id="gedcom-file" accept=".ged,.gedcom,.txt" onchange="handleFileSelect(event)">
+        <div class="file-icon">📂</div>
+        <p><strong>Click to choose</strong> or drag &amp; drop your <code>.ged</code> file here</p>
+        <div id="file-name"></div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label for="anthropic-key">Anthropic API Key</label>
+      <input type="password" id="anthropic-key" placeholder="sk-ant-…" oninput="saveKey()">
+      <div class="hint">Used only in your browser to call Claude — stored in sessionStorage, never shared.</div>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div id="status-bar"></div>
+
+  <!-- Root person picker -->
+  <div class="card" id="root-panel">
+    <h2>👤 Who are you in this tree?</h2>
+    <p style="font-size:0.85rem;color:#555;margin-bottom:0.75rem;">
+      Search for your name to set yourself as the starting point, then click <strong>Load ancestors</strong>.
+    </p>
+    <div class="search-row">
+      <input type="search" id="person-search" placeholder="Search by name…" oninput="filterPersons()">
+    </div>
+    <div id="person-list"></div>
+    <div style="margin-top:0.85rem;display:flex;align-items:center;gap:0.75rem;">
+      <button class="btn btn-green" id="load-btn" onclick="loadAncestors()" disabled>Load my ancestors</button>
+      <span id="selected-name" style="font-size:0.85rem;color:#555;"></span>
+    </div>
+  </div>
+
+  <!-- Ancestor display -->
+  <div class="card" id="ancestor-panel">
+    <div class="panel-header">
+      <h2>👥 Direct-Line Ancestors</h2>
+      <button class="btn btn-outline btn-sm" onclick="reset()">Start over</button>
+    </div>
+    <div id="ancestor-count"></div>
+    <div class="ancestor-grid" id="ancestor-grid"></div>
+  </div>
+
+  <!-- Q&A -->
+  <div class="card" id="qa-panel">
+    <h2>💬 Ask About Your Ancestors</h2>
+    <div class="quick-questions">
+      <button class="quick-btn" onclick="askQuick('Based on birth places, which ancestors were likely the first to arrive in the United States, and where did they come from?')">First US arrival</button>
+      <button class="quick-btn" onclick="askQuick('Which ancestors were born in the right years to have served in World War I (born ~1880–1900) or World War II (born ~1900–1927)? List them with birth years.')">Potential WWI/WWII service</button>
+      <button class="quick-btn" onclick="askQuick('Who is the oldest ancestor I have, how long did they live, and who died the youngest?')">Lifespans</button>
+      <button class="quick-btn" onclick="askQuick('Which countries, states, and regions appear most often as birth places across all my ancestors?')">Geographic origins</button>
+      <button class="quick-btn" onclick="askQuick('What are the most common surnames in my direct line ancestry?')">Common surnames</button>
+      <button class="quick-btn" onclick="askQuick('Which ancestors were born before 1800? List them with birth dates and places.')">Pre-1800 ancestors</button>
+      <button class="quick-btn" onclick="askQuick('Trace the Eckersley surname back as far as possible — who is the earliest Eckersley ancestor and where were they from?')">Eckersley origins</button>
+      <button class="quick-btn" onclick="askQuick('Which ancestors were born outside of Utah, and where were they born?')">Non-Utah born</button>
+    </div>
+    <div class="qa-input-row">
+      <input type="text" id="question-input" placeholder="Ask anything about your ancestors…"
+        onkeydown="if(event.key==='Enter') askQuestion()">
+      <button class="btn btn-green" id="ask-btn" onclick="askQuestion()">Ask</button>
+    </div>
+    <div id="answer-area"></div>
+  </div>
+
+</div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let gedcomData   = null; // { individuals, families }
+let allPersons   = [];   // flat list for search
+let selectedId   = null;
+let ancestors    = [];   // [{ahnentafel, name, ...}]
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  const key = sessionStorage.getItem('anthropic_key');
+  if (key) document.getElementById('anthropic-key').value = key;
+});
+
+function saveKey() {
+  sessionStorage.setItem('anthropic_key', document.getElementById('anthropic-key').value.trim());
+}
+
+// ─── File handling ────────────────────────────────────────────────────────────
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.add('over');
+}
+function handleDragLeave() {
+  document.getElementById('drop-zone').classList.remove('over');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('over');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+
+function processFile(file) {
+  document.getElementById('file-name').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      showStatus('Parsing GEDCOM…', 'info');
+      gedcomData = parseGedcom(e.target.result);
+      allPersons = Object.values(gedcomData.individuals)
+        .map(p => ({ id: p.id, name: p.names[0] || 'Unknown', birth: p.birth, death: p.death }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      showStatus(`Loaded ${allPersons.length} people from ${file.name}.`, 'ok');
+      showRootPanel();
+    } catch (err) {
+      showStatus('Error parsing file: ' + err.message, 'error');
+    }
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+// ─── GEDCOM Parser ────────────────────────────────────────────────────────────
+function parseGedcom(text) {
+  const individuals = {};
+  const families    = {};
+
+  let currentType = null;
+  let currentId   = null;
+  let currentFact = null;
+
+  const lines = text.split(/\r?\n/);
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    // Format: level [xref] tag [value]
+    const m = line.match(/^(\d+)\s+(@[^@]+@)?\s*(\w+)\s*(.*)/);
+    if (!m) continue;
+
+    const lvl  = parseInt(m[1], 10);
+    const xref = m[2] ? m[2].trim() : null;
+    const tag  = m[3].toUpperCase();
+    const val  = (m[4] || '').trim();
+
+    if (lvl === 0) {
+      currentFact = null;
+      if (tag === 'INDI' && xref) {
+        currentType = 'INDI';
+        currentId   = xref;
+        individuals[xref] = {
+          id: xref, names: [], sex: '',
+          birth: null, death: null,
+          immigration: null, naturalization: null,
+          events: [], occupations: [],
+          famc: [], fams: []
+        };
+      } else if (tag === 'FAM' && xref) {
+        currentType = 'FAM';
+        currentId   = xref;
+        families[xref] = { id: xref, husb: null, wife: null, chil: [], marriage: null };
+      } else {
+        currentType = null; currentId = null;
+      }
+      continue;
+    }
+
+    if (!currentId) continue;
+
+    if (currentType === 'INDI') {
+      const p = individuals[currentId];
+      if (lvl === 1) {
+        currentFact = null;
+        switch (tag) {
+          case 'NAME': p.names.push(gedcomName(val)); break;
+          case 'SEX':  p.sex = val; break;
+          case 'BIRT': currentFact = p.birth = {}; break;
+          case 'DEAT': currentFact = p.death = {}; break;
+          case 'BURI': currentFact = p.burial = {}; break;
+          case 'IMMI': currentFact = p.immigration = {}; break;
+          case 'NATU': currentFact = p.naturalization = {}; break;
+          case 'OCCU': p.occupations.push(val); break;
+          case 'FAMC': p.famc.push(normalizeId(val)); break;
+          case 'FAMS': p.fams.push(normalizeId(val)); break;
+          case 'EVEN':
+          case 'RESI': {
+            const ev = { type: tag, subtype: val, date: '', place: '' };
+            p.events.push(ev);
+            currentFact = ev;
+            break;
+          }
+        }
+      } else if (lvl === 2 && currentFact) {
+        if (tag === 'DATE') currentFact.date  = val;
+        if (tag === 'PLAC') currentFact.place = val;
+        if (tag === 'TYPE' && currentFact.type === 'EVEN') currentFact.subtype = val;
+      }
+    } else if (currentType === 'FAM') {
+      const f = families[currentId];
+      if (lvl === 1) {
+        currentFact = null;
+        switch (tag) {
+          case 'HUSB': f.husb = normalizeId(val); break;
+          case 'WIFE': f.wife = normalizeId(val); break;
+          case 'CHIL': f.chil.push(normalizeId(val)); break;
+          case 'MARR': currentFact = f.marriage = {}; break;
+        }
+      } else if (lvl === 2 && currentFact) {
+        if (tag === 'DATE') currentFact.date  = val;
+        if (tag === 'PLAC') currentFact.place = val;
+      }
+    }
+  }
+
+  return { individuals, families };
+}
+
+function gedcomName(raw) {
+  // "John /Smith/" → "John Smith"
+  return raw.replace(/\//g, '').replace(/\s+/g, ' ').trim() || 'Unknown';
+}
+
+function normalizeId(val) {
+  // "@I001@" or "I001" → "@I001@"
+  const m = val.match(/@([^@]+)@/);
+  return m ? `@${m[1]}@` : val;
+}
+
+// ─── Root person picker ───────────────────────────────────────────────────────
+function showRootPanel() {
+  renderPersonList(allPersons);
+  document.getElementById('root-panel').classList.add('visible');
+  document.getElementById('person-search').focus();
+}
+
+function filterPersons() {
+  const q = document.getElementById('person-search').value.toLowerCase().trim();
+  const filtered = q
+    ? allPersons.filter(p => p.name.toLowerCase().includes(q))
+    : allPersons;
+  renderPersonList(filtered.slice(0, 100));
+}
+
+function renderPersonList(persons) {
+  const list = document.getElementById('person-list');
+  list.innerHTML = '';
+  for (const p of persons) {
+    const row = document.createElement('div');
+    row.className = 'person-row' + (p.id === selectedId ? ' selected' : '');
+    const yr = lifeYears(p);
+    row.innerHTML = `<div class="pname">${esc(p.name)}</div><div class="pmeta">${esc(yr)}</div>`;
+    row.onclick = () => selectPerson(p.id, p.name);
+    list.appendChild(row);
+  }
+  if (persons.length === 0) {
+    list.innerHTML = '<div class="person-row" style="color:#888">No matches</div>';
+  }
+}
+
+function selectPerson(id, name) {
+  selectedId = id;
+  document.getElementById('selected-name').textContent = `Selected: ${name}`;
+  document.getElementById('load-btn').disabled = false;
+  // Highlight row
+  document.querySelectorAll('.person-row').forEach(r => r.classList.remove('selected'));
+  filterPersons();
+}
+
+// ─── Ancestor traversal ───────────────────────────────────────────────────────
+function loadAncestors() {
+  if (!selectedId || !gedcomData) return;
+
+  const map = {};
+  const MAX = 8; // generations
+
+  function traverse(id, n) {
+    if (n >= Math.pow(2, MAX)) return;
+    const person = gedcomData.individuals[id];
+    if (!person || map[n]) return;
+    map[n] = person;
+
+    for (const famId of person.famc) {
+      const fam = gedcomData.families[famId];
+      if (!fam) continue;
+      if (fam.husb) traverse(fam.husb, n * 2);
+      if (fam.wife) traverse(fam.wife, n * 2 + 1);
+    }
+  }
+
+  traverse(selectedId, 1);
+
+  ancestors = Object.entries(map)
+    .map(([n, p]) => buildAncestor(parseInt(n), p))
+    .sort((a, b) => a.ahnentafel - b.ahnentafel);
+
+  renderAncestors();
+  document.getElementById('root-panel').style.display = 'none';
+  document.getElementById('config-card').style.display = 'none';
+  showStatus(`Loaded ${ancestors.length} direct-line ancestors.`, 'ok');
+}
+
+function buildAncestor(n, p) {
+  return {
+    ahnentafel:      n,
+    name:            p.names[0] || 'Unknown',
+    sex:             p.sex,
+    birthDate:       p.birth?.date   || '',
+    birthPlace:      p.birth?.place  || '',
+    deathDate:       p.death?.date   || '',
+    deathPlace:      p.death?.place  || '',
+    burialPlace:     p.burial?.place || '',
+    immigration:     p.immigration   || null,
+    naturalization:  p.naturalization || null,
+    occupations:     p.occupations   || [],
+    events:          p.events        || [],
+  };
+}
+
+// ─── Render ancestors ─────────────────────────────────────────────────────────
+function renderAncestors() {
+  const grid = document.getElementById('ancestor-grid');
+  grid.innerHTML = '';
+  document.getElementById('ancestor-count').textContent =
+    `${ancestors.length} people across up to 8 generations`;
+
+  for (const a of ancestors) {
+    const chip = document.createElement('div');
+    chip.className = 'ancestor-chip';
+    const yr = lifeYearsFromAncestor(a);
+    const loc = a.birthPlace || a.deathPlace || '';
+    chip.innerHTML = `
+      <div class="rel">${esc(relationship(a.ahnentafel))}</div>
+      <div class="aname">${esc(a.name)}</div>
+      <div class="ameta">${esc(yr)}${loc ? '<br>' + esc(loc) : ''}</div>
+    `;
+    grid.appendChild(chip);
+  }
+
+  document.getElementById('ancestor-panel').classList.add('visible');
+  document.getElementById('qa-panel').classList.add('visible');
+}
+
+// ─── Claude Q&A ───────────────────────────────────────────────────────────────
+const CLAUDE_API = 'https://api.anthropic.com/v1/messages';
+
+function buildContext() {
+  return ancestors.map(a => {
+    const parts = [`#${a.ahnentafel} ${relationship(a.ahnentafel)}: ${a.name}`];
+    if (a.birthDate || a.birthPlace)
+      parts.push(`born ${[a.birthDate, a.birthPlace].filter(Boolean).join(', ')}`);
+    if (a.deathDate || a.deathPlace)
+      parts.push(`died ${[a.deathDate, a.deathPlace].filter(Boolean).join(', ')}`);
+    if (a.burialPlace)
+      parts.push(`buried ${a.burialPlace}`);
+    if (a.immigration?.date || a.immigration?.place)
+      parts.push(`immigrated ${[a.immigration.date, a.immigration.place].filter(Boolean).join(', ')}`);
+    if (a.naturalization?.date || a.naturalization?.place)
+      parts.push(`naturalized ${[a.naturalization.date, a.naturalization.place].filter(Boolean).join(', ')}`);
+    if (a.occupations.length)
+      parts.push(`occupation: ${a.occupations.join(', ')}`);
+    const namedEvents = a.events
+      .filter(e => e.subtype || e.type === 'RESI')
+      .map(e => {
+        const label = e.type === 'RESI' ? 'residence' : (e.subtype || 'event');
+        return `${label}: ${[e.date, e.place].filter(Boolean).join(', ')}`;
+      });
+    if (namedEvents.length) parts.push(...namedEvents);
+    return parts.join(' | ');
+  }).join('\n');
+}
+
+function askQuick(q) {
+  document.getElementById('question-input').value = q;
+  askQuestion();
+}
+
+async function askQuestion() {
+  const input = document.getElementById('question-input');
+  const area  = document.getElementById('answer-area');
+  const btn   = document.getElementById('ask-btn');
+  const key   = document.getElementById('anthropic-key').value.trim();
+  const q     = input.value.trim();
+
+  if (!q) return;
+  if (!key)             { showStatus('Enter your Anthropic API key first.', 'error'); return; }
+  if (!ancestors.length){ showStatus('Load your ancestors first.', 'error'); return; }
+
+  btn.disabled = true;
+  area.className = 'visible';
+  area.textContent = 'Thinking…';
+
+  const system = `You are a helpful genealogy assistant. The user has loaded their direct-line ancestors from a FamilySearch GEDCOM file. Use only the data provided — do not guess missing details, but do reason thoughtfully (e.g., if a question asks about WWII service, consider birth years to identify plausible candidates even if service isn't explicitly recorded). Use relationship labels (Father, Paternal Grandfather, etc.) for clarity.
+
+Direct-line ancestors (ahnentafel # | relationship | name | details):
+${buildContext()}`;
+
+  try {
+    const res = await fetch(CLAUDE_API, {
+      method: 'POST',
+      headers: {
+        'Content-Type':       'application/json',
+        'x-api-key':          key,
+        'anthropic-version':  '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model:      'claude-sonnet-4-6',
+        max_tokens: 1024,
+        system,
+        messages: [{ role: 'user', content: q }],
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `API error ${res.status}`);
+    }
+
+    const data = await res.json();
+    const answer = data.content?.[0]?.text || '(no response)';
+
+    area.innerHTML =
+      `<span class="tag tag-q">Q</span>${esc(q)}\n\n` +
+      `<span class="tag tag-a">A</span>${esc(answer)}`;
+
+  } catch (err) {
+    area.innerHTML = `<span style="color:#a02020">Error: ${esc(err.message)}</span>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function relationship(n) {
+  if (n === 1) return 'You';
+  if (n === 2) return 'Father';
+  if (n === 3) return 'Mother';
+  const gen    = Math.floor(Math.log2(n));
+  const pos    = n - Math.pow(2, gen);
+  const greats = gen - 2;
+  const side   = pos % 2 === 0 ? 'Paternal' : 'Maternal';
+  const parent = n % 2 === 0 ? 'grandfather' : 'grandmother';
+  const prefix = greats <= 0 ? '' : Array(greats).fill('great-').join('');
+  return greats === 0
+    ? `${side} grand${parent}`
+    : `${side} ${prefix}grand${parent}`;
+}
+
+function birthYear(p) {
+  const d = p.birth?.date || '';
+  const m = d.match(/\b(\d{4})\b/);
+  return m ? parseInt(m[1]) : null;
+}
+
+function deathYear(p) {
+  const d = p.death?.date || '';
+  const m = d.match(/\b(\d{4})\b/);
+  return m ? parseInt(m[1]) : null;
+}
+
+function lifeYears(p) {
+  const b = birthYear(p), d = deathYear(p);
+  if (b && d) return `${b}–${d}`;
+  if (b) return `b. ${b}`;
+  if (d) return `d. ${d}`;
+  return '';
+}
+
+function lifeYearsFromAncestor(a) {
+  const bm = (a.birthDate || '').match(/\b(\d{4})\b/);
+  const dm = (a.deathDate || '').match(/\b(\d{4})\b/);
+  const b  = bm ? bm[1] : null;
+  const d  = dm ? dm[1] : null;
+  if (b && d) return `${b}–${d}`;
+  if (b) return `b. ${b}`;
+  if (d) return `d. ${d}`;
+  return '';
+}
+
+function showStatus(msg, type) {
+  const bar = document.getElementById('status-bar');
+  bar.className = type;
+  bar.textContent = msg;
+}
+
+function reset() {
+  gedcomData = null; allPersons = []; selectedId = null; ancestors = [];
+  document.getElementById('ancestor-panel').classList.remove('visible');
+  document.getElementById('qa-panel').classList.remove('visible');
+  document.getElementById('root-panel').classList.remove('visible');
+  document.getElementById('root-panel').style.display = '';
+  document.getElementById('config-card').style.display = '';
+  document.getElementById('file-name').textContent = '';
+  document.getElementById('gedcom-file').value = '';
+  document.getElementById('answer-area').className = '';
+  document.getElementById('status-bar').className = '';
+  document.getElementById('status-bar').textContent = '';
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+</script>
+</body>
+</html>

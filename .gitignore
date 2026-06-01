@@ -1,0 +1,6 @@
+# Personal genealogy data — never commit
+*.ged
+*.gedcom
+
+# Claude Code config
+.claude/
